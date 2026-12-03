@@ -1,0 +1,66 @@
+import { Request, Response } from "express";
+import { AuthRequest } from "../../middleware/auth.middleware";
+import { getUserByIdService } from "../users/users.services";
+import { loginService } from "./auth.services";
+import { loginSchema } from "./auth.validation";
+
+
+export async function loginController(
+    req:Request,
+    res:Response
+){
+    const validation = loginSchema.safeParse(req.body);
+
+    if(!validation.success){
+        return res.status(400).json({
+            message:"Invalid data",
+            error:validation.error.issues
+        })
+    }
+
+    try{
+        const result = await loginService(validation.data);
+
+        return res.status(200).json({
+            message:"Login success",
+            ...result
+        })
+    }catch(error){
+        if(
+            error instanceof Error &&
+            error.message === "INVALID_CREDENTIALS"
+        ){
+            return res.status(401).json({
+                message:"Invalid email or password"
+            })
+        }
+
+        return res.status(500).json({
+            message:"Internal server error"
+        })
+    }
+}
+
+export async function getMyProfileController(
+    req:AuthRequest,
+    res:Response
+){
+    try{
+        const user = await getUserByIdService(req.userId!)
+
+            if(!user){
+                return res.status(404).json({
+                    message:"User not found"
+                })
+            }
+
+            return res.status(200).json({
+                user
+            })
+    }catch(error){
+        return res.status(500).json({
+            message:"Internal server error"
+        })
+    }
+    
+}

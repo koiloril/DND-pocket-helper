@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+export const registerSchema = z.object({
+    username: z
+        .string()
+        .trim()
+        .min(3, "Username must contain at least 3 characters")
+        .max(50, "Username must contain at least 50 characters"),
+    
+    email: z
+        .string()
+        .trim()
+        .email("Invalid email address")
+        .max(255, "Email is to long"),
+
+    password: z
+        .string()
+        .min(8,"Password must contain at least 8 characters")
+        .max(128, "Password is to long")
+});
+
+export type RegiesterInput = z.infer< typeof registerSchema>;
