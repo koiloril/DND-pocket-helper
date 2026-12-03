@@ -1,7 +1,6 @@
 import argon2 from "argon2";
 
 import * as usersRepository from "../users/users.repository";
-import { getUserByEmailWithPassword } from "./auth.repository";
 import type { loginInput, RegiesterInput } from "./auth.validation";
 
 import jwt from "jsonwebtoken";
@@ -10,7 +9,7 @@ import { env } from "../../config/env";
 export async function loginService(data:loginInput){
     const email = data.email.toLowerCase();
 
-    const user = await getUserByEmailWithPassword(email);
+    const user = await usersRepository.getUserByEmailWithPassword(email);
 
     if(!user){
         throw new Error("INVALID_CREDENTIALS");
