@@ -16,7 +16,7 @@ CREATE TABLE users(
     created_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3)
 )ENGINE=InnoDB
 
-CREATE TABLE user_sessions(
+CREATE TABLE auth_sessions(
     id CHAR(36) PRIMARY KEY,
 
     user_id INT UNSIGNED NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE refresh_tokens(
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     FOREIGN KEY session_id
-        REFERENCES user_sessions(id)
+        REFERENCES auth_sessions(id)
         ON DELETE CASCADE,
 
     INDEX idx_refresh_tokens_session (session_id)

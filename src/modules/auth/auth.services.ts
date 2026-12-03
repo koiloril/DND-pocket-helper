@@ -1,6 +1,8 @@
 import argon2 from "argon2";
-import * as userRepository from "../users/users.repository";
-import { loginInput } from "./auth.validation";
+import { createUser } from "../auth/auth.repository";
+import * as usersRepository from "../users/users.repository";
+import { getUserByEmailWithPassword } from "./auth.repository";
+import type { loginInput, RegiesterInput } from "./auth.validation";
 
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
@@ -8,7 +10,7 @@ import { env } from "../../config/env";
 export async function loginService(data:loginInput){
     const email = data.email.toLowerCase();
 
-    const user = await userRepository.getUserByEmailWithPassword(email);
+    const user = await getUserByEmailWithPassword(email);
 
     if(!user){
         throw new Error("INVALID_CREDENTIALS");
@@ -39,5 +41,37 @@ export async function loginService(data:loginInput){
         id:user.id,
         username:user.username,
         email:user.email
+    }
+}
+
+export async function registerUserService(data: RegiesterInput){
+    const email = data.email.toLowerCase();
+
+    const existingEmail = await usersRepository.getUserByEmail(email);
+
+    if(existingEmail){
+        throw new Error("EMAIL_ALREADY_EXISTS")
+    }
+
+    const existingUsername = await usersRepository.getUserByUsername(data.username);
+
+    if(existingUsername){
+        throw new Error("USERNAME_ALREADY_EXISTS")
+    }
+
+    const passwordHash = await argon2.hash(data.password,{
+        type:argon2.argon2id
+    })
+
+    const userId = await createUser(
+        data.username,
+        email,
+        passwordHash
+    );
+
+    return {
+        id:userId,
+        username: data.username,
+        email: email
     }
 }

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { authMiddleware } from "../../middleware/auth.middleware";
-import { getMyProfileConroller, loginController } from "./auth.controller";
+import { getMyProfileController, loginController } from "./auth.controller";
 
 const router = Router();
 
 router.post("/login",loginController);
-router.get("/me",authMiddleware,getMyProfileConroller);
+router.get("/me",authMiddleware,getMyProfileController);
 
 export default router;

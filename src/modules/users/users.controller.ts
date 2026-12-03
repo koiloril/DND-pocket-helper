@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import * as userServices from "./users.services";
-import { registerSchema } from "./users.validation";
 
 export async function getAllUsers(
     req:Request,
@@ -61,57 +60,3 @@ export async function getUserById(
     }
 }
 
-
-export async function registerUser(
-    req:Request,
-    res:Response
-){
-
-    const validation = registerSchema.safeParse(req.body);
-
-    if(!validation.success){
-        return res.status(400).json({
-            message:"Validation failed",
-            errors:validation.error.issues.map(issue => ({
-                field: issue.path.join("."),
-                message: issue.message
-            }))
-        })
-    }
-
-    try{
-        const user = await userServices.registerUserService(
-            validation.data
-        );
-
-        return res.status(201).json({
-            message:"User regiester successfully",
-            user
-        })
-
-    }catch(error){
-        if(error instanceof Error &&
-            error.message === "EMAIL_ALREADY_EXISTS"
-        ){
-            return res.status(409).json({
-                message:"Email already exists"
-            })
-        }
-
-        if(error instanceof Error &&
-            error.message === "USERNAME_ALREADY_EXISTS"
-        ){
-            return res.status(409).json({
-                message:"Username already exists"
-            })
-        }
-        
-
-        console.error("Registration failed:",error);
-
-        return res.status(500).json({
-            message:"Internal server error"
-        })
-    }
-
-}
