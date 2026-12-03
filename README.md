@@ -17,13 +17,6 @@
 
 ### Шаги запуска
 
-## Копирование
-
-```bash
-git clone https://github.com
-cd project-name
-```
-
 ## Установка зависимостей
 
 Установка зависимостей происходит отдельно для клиента и сервера.
@@ -34,6 +27,20 @@ cd project-name
 ```bash
 cd client
 npm install
+```
+
+## Запуск
+
+### Запуск клиента
+
+```bash
+npx expo start
+```
+
+### Запуск сервера
+
+```bash
+node server.ts
 ```
 
 
