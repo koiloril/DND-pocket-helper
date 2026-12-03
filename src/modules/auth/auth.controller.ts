@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
+
 import { AuthRequest } from "../../middleware/auth.middleware";
 import { getUserByIdService } from "../users/users.services";
 import { loginService, registerUserService } from "./auth.services";
@@ -65,7 +66,7 @@ export async function getMyProfileController(
     
 }
 
-export async function registerUser(
+export async function registerUserController(
     req:Request,
     res:Response
 ){
@@ -88,7 +89,7 @@ export async function registerUser(
         );
 
         return res.status(201).json({
-            message:"User regiester successfully",
+            message:"User register successfully",
             user
         })
 

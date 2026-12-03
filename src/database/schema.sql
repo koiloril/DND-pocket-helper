@@ -9,12 +9,12 @@ CREATE TABLE users(
 
     username VARCHAR(50) NOT NULL UNIQUE,
 
-    email VARCHAR(255) MOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
 
     password_hash VARCHAR(255) NOT NULL,
 
     created_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3)
-)ENGINE=InnoDB
+)ENGINE=InnoDB;
 
 CREATE TABLE auth_sessions(
     id CHAR(36) PRIMARY KEY,
@@ -23,9 +23,9 @@ CREATE TABLE auth_sessions(
 
     expires_at DATETIME(3) NOT NULL,
     
-    revorked_at DATETIME(3) DEFAULT NULL,
+    revoked_at DATETIME(3) DEFAULT NULL,
 
-    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     FOREIGN KEY user_id
         REFERENCES users(id)

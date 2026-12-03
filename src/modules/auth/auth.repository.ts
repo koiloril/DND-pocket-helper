@@ -1,5 +1,5 @@
-import type { ResultSetHeader } from "mysql2";
 import { RowDataPacket } from "mysql2";
+
 import { pool } from "../../database/pool";
 
 interface UserWithPassword extends RowDataPacket{
@@ -19,20 +19,4 @@ export async function getUserByEmailWithPassword(email:string): Promise<UserWith
     );
 
     return rows[0] ?? null;
-}
-
-
-export async function createUser(
-    username:string,
-    email:string,
-    passwordHash:string
-) : Promise<number> {
-    const [result] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO users 
-        (username, email, password_hash)
-        VALUES (?, ?, ?);`,
-        [username,email,passwordHash]
-    );
-
-    return result.insertId;
 }

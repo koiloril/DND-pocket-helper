@@ -1,5 +1,5 @@
 import argon2 from "argon2";
-import { createUser } from "../auth/auth.repository";
+
 import * as usersRepository from "../users/users.repository";
 import { getUserByEmailWithPassword } from "./auth.repository";
 import type { loginInput, RegiesterInput } from "./auth.validation";
@@ -63,7 +63,7 @@ export async function registerUserService(data: RegiesterInput){
         type:argon2.argon2id
     })
 
-    const userId = await createUser(
+    const userId = await usersRepository.createUser(
         data.username,
         email,
         passwordHash
