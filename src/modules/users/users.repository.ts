@@ -1,5 +1,4 @@
-import type { ResultSetHeader } from "mysql2";
-import { RowDataPacket } from "mysql2";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../../database/pool";
 
 interface User extends RowDataPacket{

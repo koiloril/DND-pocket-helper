@@ -13,7 +13,7 @@ CREATE TABLE users(
 
     password_hash VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3)
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 )ENGINE=InnoDB;
 
 CREATE TABLE auth_sessions(
@@ -27,16 +27,17 @@ CREATE TABLE auth_sessions(
 
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    FOREIGN KEY user_id
+    FOREIGN KEY (user_id)
         REFERENCES users(id)
         ON DELETE CASCADE,
 
     INDEX idx_auth_sessions_user (user_id)
+    INDEX idx_auth_sessions_expires (expires_at)
 
 )ENGINE=InnoDB;
 
 CREATE TABLE refresh_tokens(
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
     session_id CHAR(36) NOT NULL,
 
@@ -45,10 +46,10 @@ CREATE TABLE refresh_tokens(
     used_at DATETIME(3) DEFAULT NULL,
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    FOREIGN KEY session_id
+    FOREIGN KEY (session_id)
         REFERENCES auth_sessions(id)
         ON DELETE CASCADE,
 
     INDEX idx_refresh_tokens_session (session_id)
-
+    
 )ENGINE=InnoDB;

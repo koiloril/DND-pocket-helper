@@ -68,6 +68,17 @@ export async function registerUserService(data: RegiesterInput){
         passwordHash
     );
 
+    const accessToken = jwt.sign(
+        {
+        sub:String(userId)
+        },
+        env.jwtAccessSecret,
+        {
+            algorithm:"HS256",
+            expiresIn:env.jwtExpiresIn
+        }
+    )
+
     return {
         id:userId,
         username: data.username,
