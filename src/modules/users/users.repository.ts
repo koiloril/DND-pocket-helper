@@ -1,4 +1,5 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../database/pool";
 
 interface User extends RowDataPacket{
@@ -9,6 +10,12 @@ interface User extends RowDataPacket{
 
 interface UserWithPassword extends User{
     password_hash:string;
+}
+
+interface CreateUserData{
+    username:string;
+    email:string;
+    passwordHash:string;
 }
 
 export async function getAllUsers(): Promise<User[]>{
@@ -64,15 +71,16 @@ export async function getUserByUsername(username:string): Promise<User | null> {
 }
 
 export async function createUser(
-    username:string,
-    email:string,
-    passwordHash:string
-) : Promise<number> {
-    const [result] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO users 
-        (username, email, password_hash)
+    connection:PoolConnection,
+    data: CreateUserData
+):Promise<number> {
+    const [result] = await connection.execute<ResultSetHeader>(
+        `INSERT INTO users (
+            username, 
+            email, 
+            password_hash)
         VALUES (?, ?, ?);`,
-        [username,email,passwordHash]
+        [data.username,data.email,data.passwordHash]
     );
 
     return result.insertId;

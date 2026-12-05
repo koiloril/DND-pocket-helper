@@ -13,7 +13,7 @@ interface RefreshToken extends RowDataPacket{
     used_at:Date | null;
     created_at:Date;
 }
-
+ 
 export async function createRefreshToken(
     connection:PoolConnection,
     data:RefreshTokenData

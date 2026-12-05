@@ -1,10 +1,18 @@
 import argon2 from "argon2";
+//import crypto from "node:crypto";
+//import { env } from "../../config/env";
 
 import * as usersRepository from "../users/users.repository";
-import type { loginInput, RegiesterInput } from "./auth.validation";
+//import * as sessionRepository from "../sessions/sessions.repository";
+//import * as refreshRepository from "../refresh/refresh-tokens.repository";
 
-import jwt from "jsonwebtoken";
-import { env } from "../../config/env";
+//import {
+//    generateAccessToken,
+//    generateRefreshToken,
+//    hashRefreshToken
+//} from "./auth.token";
+
+import { loginInput, RegiesterInput } from "./auth.validation";
 
 export async function loginService(data:loginInput){
     const email = data.email.toLowerCase();
@@ -23,17 +31,7 @@ export async function loginService(data:loginInput){
     if(!isPasswordValid){
         throw new Error("INVALID_CREDENTIALS");
     }
-
-    const accessToken = jwt.sign(
-        {
-        sub:String(user.id)
-        },
-        env.jwtAccessSecret,
-        {
-            algorithm:"HS256",
-            expiresIn:env.jwtExpiresIn
-        }
-    )
+    const accessToken : string = "token";
 
     return{
         accessToken,
@@ -62,26 +60,13 @@ export async function registerUserService(data: RegiesterInput){
         type:argon2.argon2id
     })
 
-    const userId = await usersRepository.createUser(
-        data.username,
-        email,
-        passwordHash
-    );
+    //const userId = await usersRepository.createUser(
+    //    
+    //);
 
-    const accessToken = jwt.sign(
-        {
-        sub:String(userId)
-        },
-        env.jwtAccessSecret,
-        {
-            algorithm:"HS256",
-            expiresIn:env.jwtExpiresIn
-        }
-    )
-
-    return {
-        id:userId,
-        username: data.username,
-        email: email
-    }
+    //return {
+    //    id:userId,
+    //    username: data.username,
+    //    email: email
+    //}
 }
