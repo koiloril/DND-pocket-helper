@@ -1,34 +1,36 @@
 import argon2 from "argon2";
-import crypto from "node:crypto";
-import { env } from "../../config/env";
 
-import * as usersRepository from "../users/users.repository";
-import * as sessionRepository from "../sessions/sessions.repository";
 import * as refreshRepository from "../refresh/refresh-tokens.repository";
+import * as sessionRepository from "../sessions/sessions.repository";
+import * as usersRepository from "../users/users.repository";
 
 import {
-    generateAccessToken,
-    generateRefreshToken,
-    hashRefreshToken
+    generateAccessToken
 } from "./auth.token";
 
-import { 
-    loginInput, 
-    RegisterInput 
-} from "./auth.validation";
-import { pool } from "../../database/pool";
+import { createSessionCredentials } from "./auth.sessions";
 
-interface userData{
-    userId:number;
+import { pool } from "../../database/pool";
+import type {
+    LoginInput,
+    RegisterInput
+} from "./auth.validation";
+
+interface UserData {
+    id:number;
+    username:string;
+    email:string;
+}
+interface AuthResult{
+    user:UserData;
     accessToken:string,
     refreshToken:string;
 }
 
-export async function loginService(data:loginInput){
-    const email = data.email.toLowerCase();
+export async function loginService(data:LoginInput):Promise<AuthResult>{
+    const email = data.email.trim().toLowerCase();
 
     const user = await usersRepository.getUserByEmailWithPassword(email);
-
     if(!user){
         throw new Error("INVALID_CREDENTIALS");
     }
@@ -37,31 +39,68 @@ export async function loginService(data:loginInput){
         user.password_hash,
         data.password
     );
-
     if(!isPasswordValid){
         throw new Error("INVALID_CREDENTIALS");
-    }
-    const accessToken : string = "token";
+    };
 
-    return{
-        accessToken,
-        id:user.id,
-        username:user.username,
-        email:user.email
+
+    const userId = user.id;
+    const username = user.username;
+
+
+    const {sessionId,expiresAt,refreshToken,refreshTokenHash} = createSessionCredentials();
+
+    const connection = await pool.getConnection();
+
+    try{
+        await connection.beginTransaction();
+
+            await sessionRepository.createSession(
+            connection,
+            {
+                id:sessionId,
+                userId,
+                expiresAt
+            }
+        )
+
+        await refreshRepository.createRefreshToken(
+            connection,
+            {
+                sessionId,
+                tokenHash:refreshTokenHash,
+            }
+        )
+
+        await connection.commit();
+    }catch(error){
+        await connection.rollback();
+        throw error;
+    }finally{
+        connection.release();
     }
+
+    const accessToken = generateAccessToken({userId:userId,sessionId});
+
+    return({
+        user:{
+            id:userId,
+            username,
+            email
+        },
+        accessToken,
+        refreshToken 
+    });
 }
 
-export async function registerUserService(data: RegisterInput):Promise<userData>{
+export async function registerUserService(data: RegisterInput):Promise<AuthResult>{
     const email = data.email.trim().toLowerCase();
-
     const existingEmail = await usersRepository.getUserByEmail(email);
-
     if(existingEmail){
         throw new Error("EMAIL_ALREADY_EXISTS")
     }
 
     const username = data.username.trim();
-
     const existingUsername = await usersRepository.getUserByUsername(username);
 
     if(existingUsername){
@@ -73,16 +112,7 @@ export async function registerUserService(data: RegisterInput):Promise<userData>
     })
 
 
-    const sessionId = crypto.randomUUID();
-
-    const expiresAt = new Date(
-        Date.now() + 30 * 24 * 60 * 60 * 1000
-    )
-
-
-    const refreshToken = generateRefreshToken();
-
-    const refreshTokenHash = hashRefreshToken(refreshToken);
+    const {sessionId,expiresAt,refreshToken,refreshTokenHash} = createSessionCredentials();
 
 
     let userId:number;
@@ -113,7 +143,7 @@ export async function registerUserService(data: RegisterInput):Promise<userData>
         await refreshRepository.createRefreshToken(
             connection,
             {
-                id:sessionId,
+                sessionId,
                 tokenHash:refreshTokenHash,
             }
         )
@@ -121,15 +151,19 @@ export async function registerUserService(data: RegisterInput):Promise<userData>
         await connection.commit();
     }catch(error){
         await connection.rollback();
-        throw new Error("Registration failed");
+        throw error;
     }finally{
-       await connection.release();
+        connection.release();
     }
 
     const accessToken = generateAccessToken({userId:userId,sessionId});
 
     return({
-        userId,
+        user:{
+            id:userId,
+            username,
+            email
+        },
         accessToken,
         refreshToken 
     });

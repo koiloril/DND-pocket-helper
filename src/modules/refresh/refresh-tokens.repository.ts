@@ -2,7 +2,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 
 interface RefreshTokenData{
-    id:string,
+    sessionId:string,
     tokenHash:string
 }
 
@@ -23,7 +23,7 @@ export async function createRefreshToken(
             session_id,
             token_hash)
         VALUES (?, ?)`,
-        [data.id,data.tokenHash]
+        [data.sessionId,data.tokenHash]
     )
 }
 

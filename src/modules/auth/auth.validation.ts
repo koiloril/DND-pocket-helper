@@ -29,6 +29,6 @@ export const registerSchema = z.object({
         .max(128, "Password is to long")
 });
 
-export type loginInput = z.infer<typeof loginSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export type RegisterInput = z.infer< typeof registerSchema>;
