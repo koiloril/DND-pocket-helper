@@ -7,13 +7,16 @@ USE pocketdndhelper_db;
 CREATE TABLE users(
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
-    username VARCHAR(50) NOT NULL UNIQUE,
+    username VARCHAR(50) NOT NULL,
 
-    email VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
 
     password_hash VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    UNIQUE KEY username_unique (username),
+    UNIQUE KEY email_unique (email)
 )ENGINE=InnoDB;
 
 CREATE TABLE auth_sessions(
@@ -31,7 +34,7 @@ CREATE TABLE auth_sessions(
         REFERENCES users(id)
         ON DELETE CASCADE,
 
-    INDEX idx_auth_sessions_user (user_id)
+    INDEX idx_auth_sessions_user (user_id),
     INDEX idx_auth_sessions_expires (expires_at)
 
 )ENGINE=InnoDB;

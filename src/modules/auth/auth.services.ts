@@ -4,17 +4,19 @@ import * as refreshRepository from "../refresh/refresh-tokens.repository";
 import * as sessionRepository from "../sessions/sessions.repository";
 import * as usersRepository from "../users/users.repository";
 
-import {
-    generateAccessToken
-} from "./auth.token";
+import { generateAccessToken } from "./auth.token";
 
 import { createSessionCredentials } from "./auth.sessions";
+
+import { handleDuplicateEntry } from "./auth.errors";
 
 import { pool } from "../../database/pool";
 import type {
     LoginInput,
     RegisterInput
 } from "./auth.validation";
+
+
 
 interface UserData {
     id:number;
@@ -26,6 +28,7 @@ interface AuthResult{
     accessToken:string,
     refreshToken:string;
 }
+
 
 export async function loginService(data:LoginInput):Promise<AuthResult>{
     const email = data.email.trim().toLowerCase();
@@ -75,7 +78,7 @@ export async function loginService(data:LoginInput):Promise<AuthResult>{
         await connection.commit();
     }catch(error){
         await connection.rollback();
-        throw error;
+        handleDuplicateEntry(error);
     }finally{
         connection.release();
     }
