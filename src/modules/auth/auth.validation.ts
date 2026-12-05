@@ -31,4 +31,4 @@ export const registerSchema = z.object({
 
 export type loginInput = z.infer<typeof loginSchema>;
 
-export type RegiesterInput = z.infer< typeof registerSchema>;
+export type RegisterInput = z.infer< typeof registerSchema>;
