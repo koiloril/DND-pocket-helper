@@ -29,6 +29,12 @@ export const registerSchema = z.object({
         .max(128, "Password is to long")
 });
 
+export const refreshTokenSchema = z.object({
+    refreshToken: z.string().min(1, "Refresh token is required")
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export type RegisterInput = z.infer< typeof registerSchema>;
+
+export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>

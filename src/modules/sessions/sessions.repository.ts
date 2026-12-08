@@ -51,6 +51,26 @@ export async function getSessionById(
     return rows[0] ?? null
 }
 
+export async function getSessionByIdForUpdate(
+    connection:PoolConnection,
+    sessionId:string
+):Promise<Session | null>{
+    const [rows] = await connection.execute<Session[]>(
+        `SELECT 
+            id,
+            user_id,
+            expires_at,
+            revoked_at,
+            created_at
+        FROM auth_sessions
+        WHERE id = ? 
+        FOR UPDATE`,
+        [sessionId]
+    )
+
+    return rows[0] ?? null;
+}
+
 export async function revokeSession(
     connection: PoolConnection,
     sessionId:string

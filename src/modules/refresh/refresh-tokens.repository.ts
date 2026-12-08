@@ -29,9 +29,9 @@ export async function createRefreshToken(
 
 export async function getRefreshTokenByHash(
     connection:PoolConnection,
-    token_hash:string
+    tokenHash:string
 ):Promise<RefreshToken | null>{
-    const [rows] =await connection.execute<RefreshToken[]>(
+    const [rows] = await connection.execute<RefreshToken[]>(
         `SELECT
             id,
             session_id,
@@ -39,8 +39,9 @@ export async function getRefreshTokenByHash(
             used_at,
             created_at
         FROM refresh_tokens
-        WHERE token_hash = ?`,
-        [token_hash]
+        WHERE token_hash = ?
+        FOR UPDATE`,
+        [tokenHash]
     )
 
     return rows[0] ?? null;
@@ -48,14 +49,14 @@ export async function getRefreshTokenByHash(
 
 export async function markRefreshTokenAsUsed(
     connection:PoolConnection,
-    token_hash:string
+    tokenHash:string
 ):Promise<boolean>{
     const [result] = await connection.execute<ResultSetHeader>(
         `UPDATE refresh_tokens
         SET used_at = CURRENT_TIMESTAMP(3)
         WHERE token_hash = ?
         AND used_at IS NULL`,
-        [token_hash]
+        [tokenHash]
     )
 
     return result.affectedRows === 1;

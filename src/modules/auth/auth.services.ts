@@ -4,7 +4,7 @@ import * as refreshRepository from "../refresh/refresh-tokens.repository";
 import * as sessionRepository from "../sessions/sessions.repository";
 import * as usersRepository from "../users/users.repository";
 
-import { generateAccessToken } from "./auth.token";
+import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "./auth.token";
 
 import { createSessionCredentials } from "./auth.sessions";
 
@@ -28,6 +28,8 @@ interface AuthResult{
     accessToken:string,
     refreshToken:string;
 }
+
+//Сервис логина пользователя
 
 
 export async function loginService(data:LoginInput):Promise<AuthResult>{
@@ -95,6 +97,8 @@ export async function loginService(data:LoginInput):Promise<AuthResult>{
         refreshToken 
     });
 }
+
+//Сервис регистрации пользователей
 
 export async function registerUserService(data: RegisterInput):Promise<AuthResult>{
     const email = data.email.trim().toLowerCase();
@@ -171,3 +175,119 @@ export async function registerUserService(data: RegisterInput):Promise<AuthResul
         refreshToken 
     });
 }
+
+//Ротация рефреш токена
+
+export async function refreshTokenService(
+    refreshToken: string
+): Promise<AuthResult> {
+    let transactionFinished = false;
+
+    const refreshTokenHash = hashRefreshToken(refreshToken);
+    const connection = await pool.getConnection();
+
+   try{
+    await connection.beginTransaction();
+
+    const oldRefreshToken = await refreshRepository.getRefreshTokenByHash(
+        connection,
+        refreshTokenHash
+    );
+
+    if(!oldRefreshToken){
+        throw new Error("INVALID_REFRESH_TOKEN");
+    }
+
+    if(oldRefreshToken.used_at !== null){
+        const session = await sessionRepository.getSessionByIdForUpdate(
+            connection,
+            oldRefreshToken.session_id
+        );
+
+        if(!session){
+            throw new Error("INVALID_SESSION")
+        }
+
+        await sessionRepository.revokeSession(
+            connection,
+            session.id
+        );
+
+        await connection.commit();
+        transactionFinished = true;
+
+        throw new Error("USED_TOKEN")
+    }
+
+     const session = await sessionRepository.getSessionByIdForUpdate(
+            connection,
+            oldRefreshToken.session_id
+        );
+
+    if(!session){
+        throw new Error("INVALID_SESSION");
+    }
+
+    if(session.revoked_at !== null){
+        throw new Error("REVOKED_SESSION");
+    }
+
+    if(session.expires_at.getTime() <= Date.now()){
+        throw new Error("EXPIRED_SESSION");
+    }
+
+    //Отметка токена как помеченного и проверка на ошибку бд
+    const marked = await refreshRepository.markRefreshTokenAsUsed(connection,refreshTokenHash);
+
+    if(!marked){
+        throw new Error("REFRESH_TOKEN_ALREADY_USED")
+    }
+
+
+    const newRefreshToken = generateRefreshToken();
+    const newRefreshTokenHash = hashRefreshToken(newRefreshToken);
+
+    //Новый Refresh Token
+    await refreshRepository.createRefreshToken(
+        connection,
+        {
+            sessionId:session.id,
+            tokenHash:newRefreshTokenHash
+        }
+    );
+
+    //Новый Access Token
+    const accessToken = generateAccessToken({
+        userId:session.user_id,
+        sessionId:session.id
+    });
+
+    //Получение пользователя для username и email
+    const user = await usersRepository.getUserById(session.user_id);
+
+    if(!user){
+        throw new Error("USER_NOT_FOUND")
+    }
+
+
+
+    await connection.commit();
+
+    return{
+    user:{
+        id:session.user_id,
+        username:user.username,
+        email:user.email
+    },
+    accessToken,
+    refreshToken:newRefreshToken
+   }
+   } catch(error) {
+    if(!transactionFinished){
+        await connection.rollback();
+    }
+    throw error
+   } finally {
+    connection.release();
+   }
+};
