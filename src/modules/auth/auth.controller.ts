@@ -4,7 +4,7 @@ import type { AuthRequest } from "../../middleware/auth.middleware";
 
 import { getUserByIdService } from "../users/users.services";
 import { loginService, refreshTokenService, registerUserService } from "./auth.services";
-import { loginSchema, registerSchema, refreshTokenSchema } from "./auth.validation";
+import { loginSchema, refreshTokenSchema, registerSchema } from "./auth.validation";
 
 
 export async function loginController(
@@ -143,10 +143,37 @@ export async function refreshTokenController(
 
     const refreshToken = validation.data.refreshToken;
 
-    const result = await refreshTokenService(refreshToken);
+    const authErrors = [
+    "INVALID_REFRESH_TOKEN",
+    "INVALID_SESSION",
+    "REVOKED_SESSION",
+    "EXPIRED_SESSION",
+    "USED_TOKEN",
+    "USER_NOT_FOUND",
+    "REFRESH_TOKEN_ALREADY_USED"
+    ];
 
-    return res.status(200).json({
-        
-    })
+    try{
+        const result = await refreshTokenService(refreshToken);
+
+        return res.status(200).json({
+            message:"Token refreshed successfully",
+            ...result
+        })
+
+    } catch(error){
+        if(
+            error instanceof Error &&
+            authErrors.includes(error.message)
+        ){
+            return res.status(401).json({
+                message:"Unauthorized"
+            })
+        }
+
+        return res.status(500).json({
+            message:"Internal server error"
+        })
+    }
     
 }
