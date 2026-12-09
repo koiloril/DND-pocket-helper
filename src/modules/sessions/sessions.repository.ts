@@ -37,7 +37,7 @@ export async function getSessionById(
     connection: PoolConnection,
     sessionId:string
 ): Promise<Session | null>{
-    const [rows] =await connection.execute<Session[]>(
+    const [rows] = await connection.execute<Session[]>(
         `SELECT
             id,
             user_id,
@@ -80,5 +80,18 @@ export async function revokeSession(
             SET revoked_at = CURRENT_TIMESTAMP(3)
         WHERE id=? AND revoked_at IS NULL`,
         [sessionId]
+    )
+}
+
+export async function revokeAllUserSessions(
+    connection:PoolConnection,
+    userId:number
+):Promise<void>{
+    await connection.execute(
+        `UPDATE auth_sessions
+        SET revoked_at = CURRENT_TIMESTAMP(3)
+        WHERE user_id = ?
+            AND revoked_at IS NULL;`,
+        [userId]
     )
 }

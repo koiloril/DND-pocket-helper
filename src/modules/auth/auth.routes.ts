@@ -2,7 +2,6 @@ import { Router } from "express";
 
 import { authMiddleware } from "../../middleware/auth.middleware";
 import {
-    getMyProfileController,
     loginController,
     logoutController,
     refreshTokenController,
@@ -14,10 +13,10 @@ const router = Router();
 router.post("/login",loginController);
 router.post("/register",registerUserController);
 router.post("/logout",logoutController);
+router.post("/logout-all",authMiddleware,logoutController);
+
 
 router.post("/refresh",refreshTokenController)
-
-router.get("/me",authMiddleware,getMyProfileController);
 
 
 export default router;

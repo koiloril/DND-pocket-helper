@@ -44,7 +44,7 @@ CREATE TABLE refresh_tokens(
 
     session_id CHAR(36) NOT NULL,
 
-    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    token_hash CHAR(64) NOT NULL UNIQUE,
 
     used_at DATETIME(3) DEFAULT NULL,
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

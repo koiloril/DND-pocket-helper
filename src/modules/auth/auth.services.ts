@@ -272,7 +272,6 @@ export async function refreshTokenService(
     }
 
 
-
     await connection.commit();
     transactionFinished = true;
 
@@ -333,6 +332,29 @@ export async function logoutService(
     }catch(error){
         await connection.rollback();
         throw error
+    }finally{
+        connection.release();
+    }
+}
+
+export async function logoutAllUserSessionsService(
+    userId:number
+):Promise<void>{
+    
+    const connection = await pool.getConnection();
+
+    try{
+        await connection.beginTransaction();
+
+        await sessionRepository.revokeAllUserSessions(
+            connection,
+            userId
+        );
+
+        await connection.commit();
+    }catch(error){
+        await connection.rollback();
+        throw error;
     }finally{
         connection.release();
     }

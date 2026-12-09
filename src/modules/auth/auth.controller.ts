@@ -1,10 +1,19 @@
 import type { Request, Response } from "express";
 
-import type { AuthRequest } from "../../middleware/auth.middleware";
-
-import { getUserByIdService } from "../users/users.services";
-import { loginService, logoutService, refreshTokenService, registerUserService } from "./auth.services";
-import { loginSchema, logoutSchema, refreshTokenSchema, registerSchema } from "./auth.validation";
+import { AuthRequest } from "../../middleware/auth.middleware";
+import {
+    loginService,
+    logoutAllUserSessionsService,
+    logoutService,
+    refreshTokenService,
+    registerUserService
+} from "./auth.services";
+import {
+    loginSchema,
+    logoutSchema,
+    refreshTokenSchema,
+    registerSchema
+} from "./auth.validation";
 
 
 export async function loginController(
@@ -27,7 +36,7 @@ export async function loginController(
         const result = await loginService(validation.data);
 
         return res.status(200).json({
-            message:"Login success",
+            message:"Log in success",
             ...result
         })
     }catch(error){
@@ -81,7 +90,6 @@ export async function registerUserController(
                 message:"Username already exists"
             })
         }
-        
         if(error instanceof Error &&
             error.message === "EMAIL_ALREADY_EXISTS"
         ){
@@ -89,7 +97,6 @@ export async function registerUserController(
                 message:"Email already exists"
             })
         }
-        
 
         console.error("Registration failed:",error);
 
@@ -97,29 +104,6 @@ export async function registerUserController(
             message:"Internal server error"
         })
     }
-}
-
-export async function getMyProfileController(
-    req:AuthRequest,
-    res:Response
-){
-    try{
-        const user = await getUserByIdService(req.userId!)
-
-            if(!user){
-                return res.status(404).json({
-                    message:"User not found"
-                })
-            }
-
-            return res.status(200).json({
-                user
-            })
-    }catch(error){
-        return res.status(500).json({
-            message:"Internal server error"
-        })
-    } 
 }
 
 
@@ -214,6 +198,33 @@ export async function logoutController(
                 message:"Unauthorized"
             })
         }
+
+        return res.status(500).json({
+            message:"Internal server error"
+        })
+    }
+}
+
+export async function logoutAllUserSessionsController(
+    req:AuthRequest,
+    res:Response
+){
+    const userId = req.userId;
+
+    if(!userId) {
+        return res.status(401).json({
+            message: "Unauthorized"
+        });
+    }
+
+    try{
+        await logoutAllUserSessionsService(userId);
+
+        return res.status(200).json({
+            message:"Logged out from all devices successfully"
+        })
+    }catch(error){
+        console.error("Logout all failed",error)
 
         return res.status(500).json({
             message:"Internal server error"
