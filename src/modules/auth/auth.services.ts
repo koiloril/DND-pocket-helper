@@ -294,3 +294,46 @@ export async function refreshTokenService(
     connection.release();
    }
 };
+
+export async function logoutService(
+    refreshToken:string
+):Promise<void>{
+    const refreshTokenHash = hashRefreshToken(refreshToken);
+
+    const connection = await pool.getConnection();
+
+    try{
+        await connection.beginTransaction();
+
+        const refreshTokenInDb = await refreshRepository.getRefreshTokenByHash(
+            connection,
+            refreshTokenHash
+        );
+
+        if(!refreshTokenInDb){
+            throw new Error("INVALID_REFRESH_TOKEN");
+        }
+
+        
+        const session = await sessionRepository.getSessionByIdForUpdate(
+            connection,
+            refreshTokenInDb.session_id
+        );
+
+        if(!session){
+            throw new Error("INVALID_SESSION")
+        }
+
+        await sessionRepository.revokeSession(
+            connection,
+            session.id
+        );
+
+        await connection.commit();
+    }catch(error){
+        await connection.rollback();
+        throw error
+    }finally{
+        connection.release();
+    }
+}

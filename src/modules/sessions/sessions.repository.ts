@@ -72,7 +72,7 @@ export async function getSessionByIdForUpdate(
 }
 
 export async function revokeSession(
-    connection: PoolConnection,
+    connection:PoolConnection,
     sessionId:string
 ):Promise<void>{
     await connection.execute(
