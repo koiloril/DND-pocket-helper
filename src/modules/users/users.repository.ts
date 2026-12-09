@@ -1,4 +1,4 @@
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../database/pool";
 
@@ -28,6 +28,20 @@ export async function getAllUsers(): Promise<User[]>{
 
 export async function getUserById(id:number): Promise<User | null> {
     const [rows] = await pool.execute<User[]>(
+        `SELECT id, username, email
+        FROM users
+        WHERE id = ?`,
+        [id]
+    );
+
+    return rows[0] ?? null;
+}
+
+export async function getUserByIdWithConnection(
+    connection:PoolConnection,
+    id:number
+): Promise<User | null> {
+    const [rows] = await connection.execute<User[]>(
         `SELECT id, username, email
         FROM users
         WHERE id = ?`,

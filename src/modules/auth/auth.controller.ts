@@ -3,8 +3,8 @@ import type { Request, Response } from "express";
 import type { AuthRequest } from "../../middleware/auth.middleware";
 
 import { getUserByIdService } from "../users/users.services";
-import { loginService, registerUserService } from "./auth.services";
-import { loginSchema, registerSchema } from "./auth.validation";
+import { loginService, refreshTokenService, registerUserService } from "./auth.services";
+import { loginSchema, registerSchema, refreshTokenSchema } from "./auth.validation";
 
 
 export async function loginController(
@@ -119,6 +119,34 @@ export async function getMyProfileController(
         return res.status(500).json({
             message:"Internal server error"
         })
+    } 
+}
+
+
+//Сервис ротации токена
+
+export async function refreshTokenController(
+    req:Request,
+    res:Response
+){
+    const validation = refreshTokenSchema.safeParse(req.body);
+
+    if(!validation.success){
+        return res.status(400).json({
+            message:"Validation failed",
+            errors:validation.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        })
     }
+
+    const refreshToken = validation.data.refreshToken;
+
+    const result = await refreshTokenService(refreshToken);
+
+    return res.status(200).json({
+        
+    })
     
 }

@@ -31,7 +31,6 @@ interface AuthResult{
 
 //Сервис логина пользователя
 
-
 export async function loginService(data:LoginInput):Promise<AuthResult>{
     const email = data.email.trim().toLowerCase();
 
@@ -80,7 +79,7 @@ export async function loginService(data:LoginInput):Promise<AuthResult>{
         await connection.commit();
     }catch(error){
         await connection.rollback();
-        handleDuplicateEntry(error);
+        throw error
     }finally{
         connection.release();
     }
@@ -158,7 +157,7 @@ export async function registerUserService(data: RegisterInput):Promise<AuthResul
         await connection.commit();
     }catch(error){
         await connection.rollback();
-        throw error;
+        handleDuplicateEntry(error)
     }finally{
         connection.release();
     }
@@ -263,7 +262,10 @@ export async function refreshTokenService(
     });
 
     //Получение пользователя для username и email
-    const user = await usersRepository.getUserById(session.user_id);
+    const user = await usersRepository.getUserByIdWithConnection(
+        connection,
+        session.user_id
+    );
 
     if(!user){
         throw new Error("USER_NOT_FOUND")
@@ -272,6 +274,7 @@ export async function refreshTokenService(
 
 
     await connection.commit();
+    transactionFinished = true;
 
     return{
     user:{
