@@ -10,7 +10,7 @@ interface SessionCredentials{
     refreshToken:string;
     refreshTokenHash:string;
 }
-export  function createSessionCredentials():SessionCredentials{
+export function createSessionCredentials():SessionCredentials{
     const sessionId = crypto.randomUUID();
 
     const expiresAt = new Date(

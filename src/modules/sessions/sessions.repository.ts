@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
+import { pool } from "../../database/pool";
 
 interface CreateSessionData{
     id:string;
@@ -94,4 +95,24 @@ export async function revokeAllUserSessions(
             AND revoked_at IS NULL;`,
         [userId]
     )
+}
+
+export async function getActiveSessionById(
+    sessionId: string
+): Promise<Session | null>{
+    const [session] = await pool.execute<Session[]>(
+        `SELECT
+            id,
+            user_id,
+            expires_at,
+            revoked_at,
+            created_at
+        FROM auth_sessions
+        WHERE id = ?
+            AND revoked_at IS NULL
+            AND expires_at > CURRENT_TIMESTAMP(3)`,
+        [sessionId]
+    );
+
+    return session[0] ?? null;
 }

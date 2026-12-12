@@ -56,3 +56,39 @@ CREATE TABLE refresh_tokens(
     INDEX idx_refresh_tokens_session (session_id)
     
 )ENGINE=InnoDB;
+
+CREATE TABLE rooms(
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    name VARCHAR(100) NOT NULL,
+
+    max_members INT UNSIGNED NOT NULL,
+
+    created_by BIGINT UNSIGNED NOT NULL,
+
+    status ENUM("OPEN","CLOSED") NOT NULL DEFAULT "CLOSED",
+
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+)ENGINE=InnoDB;
+
+CREATE TABLE room_members(
+    room_id BIGINT UNSIGNED NOT NULL,
+
+    user_id INT UNSIGNED NOT NULL,
+
+    role ENUM("HOST","PLAYER") NOT NULL DEFAULT "PLAYER",
+
+    joined_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    PRIMARY KEY(room_id,user_id),
+
+    UNIQUE KEY unique_user_room (user_id),
+
+    FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+)

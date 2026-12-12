@@ -1,0 +1,216 @@
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { pool } from "../../database/pool";
+
+
+interface CreateRoomData{
+    name:string,
+    maxMembers:number,
+    createdBy:number
+}
+
+interface AddRoomMemberData{
+    roomId:number,
+    userId:number,
+    role:string
+}
+
+export interface Room extends RowDataPacket{
+    id:number,
+    name:string,
+    max_members:number,
+    created_by:number,
+    status: "OPEN" | "CLOSED",
+    created_at:Date
+}
+
+interface RoomMember extends RowDataPacket{
+    room_id:number,
+    user_id:number,
+    role:"HOST" | "PLAYER",
+    joined_at:Date
+}
+
+interface RoomMembersCount extends RowDataPacket{
+    membersCount:number;
+}
+
+
+
+export async function createRoom(
+    connection:PoolConnection,
+    data:CreateRoomData
+):Promise<number>{
+    const [result] = await connection.execute<ResultSetHeader>(
+        `INSERT INTO rooms (
+        name,
+        max_members,
+        created_by)
+        VALUES (?, ?, ?);`,
+        [data.name,data.maxMembers,data.createdBy]
+    )
+
+    return result.insertId;
+}
+
+export async function addRoomMember(
+    connection:PoolConnection,
+    data:AddRoomMemberData
+):Promise<void>{
+    await connection.execute(
+        `INSERT INTO room_members (
+        room_id,
+        user_id,
+        role)
+        VALUES (?, ?, ?);`,
+        [data.roomId,data.userId,data.role]
+    )
+}
+
+export async function getRoomById(
+    connection:PoolConnection,
+    roomId:number
+):Promise<Room | null>{
+    const [rows] = await connection.execute<Room[]>(
+        `SELECT 
+            id,
+            name,
+            max_members,
+            created_by,
+            status,
+            created_at
+        FROM rooms
+        WHERE id = ?`,
+        [roomId]
+    )
+
+    return rows[0] ?? null;
+}
+
+export async function getRoomByIdForUpdate(
+    connection:PoolConnection,
+    roomId:number
+):Promise<Room | null>{
+    const [rows] = await connection.execute<Room[]>(
+        `SELECT 
+            id,
+            name,
+            max_members,
+            created_by,
+            status,
+            created_at
+        FROM rooms
+        WHERE id = ?
+        FOR UPDATE`,
+        [roomId]
+    )
+
+    return rows[0] ?? null;
+}
+
+export async function getRoomMembers(
+    connection:PoolConnection,
+    roomId:number
+):Promise<RoomMember[]>{
+    const [rows] = await connection.execute<RoomMember[]>(
+        `SELECT 
+            room_id,
+            user_id,
+            role,
+            joined_at
+        FROM room_members
+        WHERE room_id = ?`,
+        [roomId]
+    )
+
+    return rows;
+}
+
+export async function countRoomMembers(
+    connection:PoolConnection,
+    roomId:number
+):Promise<number>{
+    const [rows] = await connection.execute<RoomMembersCount[]>(
+        `SELECT COUNT(*) as membersCount
+        FROM room_members
+        WHERE room_id = ?`,
+        [roomId]
+    )
+
+    return rows[0].membersCount;
+}
+
+export async function getRoomMemberByUserId(
+    connection:PoolConnection,
+    userId:number
+):Promise<RoomMember | null>{
+    const [rows] = await connection.execute<RoomMember[]>(
+        `SELECT 
+            room_id,
+            user_id,
+            role,
+            joined_at
+        FROM room_members
+        WHERE user_id = ?`,
+        [userId]
+    )
+
+    return rows[0] ?? null;
+}
+
+export async function updateRoomStatus(
+    connection:PoolConnection,
+    roomId:number,
+    status:"OPEN" | "CLOSED"
+):Promise<void>{
+    await connection.execute(
+        `UPDATE rooms
+            SET status = ?
+        WHERE id = ?`,
+        [status,roomId]
+    )
+}
+
+export async function removeRoomMembers(
+    connection:PoolConnection,
+    roomId:number,
+):Promise<void>{
+    await connection.execute(
+        `DELETE 
+            FROM room_members
+        WHERE room_id = ?`,
+        [roomId]
+    )
+}
+
+export async function deleteRoom(
+    connection:PoolConnection,
+    roomId:number
+): Promise<void> {
+    await connection.execute(
+        `DELETE FROM rooms
+        WHERE id = ?`,
+        [roomId]
+    )
+}
+
+export async function getRoomsByCreator(
+    userId:number
+): Promise<Room[]> {
+    const [rows] = await pool.execute<Room[]>(
+        `SELECT
+            id,
+            name,
+            max_members,
+            created_by,
+            status,
+            created_at
+        FROM rooms
+        WHERE created_by = ?
+        ORDER BY created_at DESC, id DESC`,
+        [userId]
+    )
+
+    return rows;
+}
+
+
