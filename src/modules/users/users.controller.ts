@@ -3,7 +3,7 @@ import * as userServices from "./users.services";
 
 import type { AuthRequest } from "../../middleware/auth.middleware";
 
-export async function getAllUsers(
+export async function getAllUsersController(
     req:Request,
     res:Response
 ) {
@@ -25,7 +25,7 @@ export async function getAllUsers(
 }
 
 
-export async function getUserById(
+export async function getUserByIdController(
     req:Request,
     res:Response
 ){

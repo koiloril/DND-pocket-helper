@@ -121,6 +121,70 @@ export async function joinRoomService(
     }
 }
 
+export async function leaveRoomService(
+    data:RoomUserActionData
+):Promise<void>{
+    const connection = await pool.getConnection();
+
+    try{
+        await connection.beginTransaction();
+
+        const room = await roomsRepository.getRoomByIdForUpdate(
+            connection,
+            data.roomId
+        );
+
+        if(!room){
+            throw new Error("ROOM_NOT_FOUND")
+        }
+
+        if(room.status !== "OPEN"){
+            throw new Error("ROOM_CLOSED")
+        }
+
+        const existingMembership = await  roomsRepository.getRoomMemberByUserId(
+            connection,
+            data.userId
+        );
+
+        if(
+            !existingMembership ||
+            existingMembership.room_id !== data.roomId
+        ){
+            throw new Error("USER_NOT_IN_ROOM")
+        }
+
+        if(existingMembership.role === "PLAYER"){
+            await roomsRepository.removeRoomMember(
+                connection,
+                {
+                    roomId:existingMembership.room_id,
+                    userId:existingMembership.user_id
+                }
+            )
+        }
+        else if(existingMembership.role === "HOST"){
+            await roomsRepository.updateRoomStatus(
+                connection,
+                data.roomId,
+                "CLOSED"
+            )
+
+            await roomsRepository.removeRoomMembers(
+                connection,
+                data.roomId
+            );
+        }
+
+        await connection.commit();
+    }catch(error){
+        await connection.rollback();
+        throw error;
+    }finally{
+        connection.release();
+    }
+}
+
 export async function closeRoomService(
     data:RoomUserActionData
 ):Promise<void>{
@@ -275,4 +339,8 @@ export async function reopenRoomService(
     }finally{
         connection.release();
     }
+}
+
+export async function getActiveRoomsService():Promise<Room[]>{
+    return roomsRepository.getActiveRooms();
 }

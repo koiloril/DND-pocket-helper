@@ -64,11 +64,21 @@ CREATE TABLE rooms(
 
     max_members INT UNSIGNED NOT NULL,
 
-    created_by BIGINT UNSIGNED NOT NULL,
+    created_by INT UNSIGNED NOT NULL,
 
-    status ENUM("OPEN","CLOSED") NOT NULL DEFAULT "CLOSED",
+    status ENUM("OPEN","CLOSED") NOT NULL DEFAULT "OPEN",
 
-    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    CONSTRAINT chk_rooms_max_members
+        CHECK (max_members > 0),
+    
+    CONSTRAINT fk_rooms_creator
+        FOREIGN KEY (created_by)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    INDEX idx_rooms_created_by (created_by)
 )ENGINE=InnoDB;
 
 CREATE TABLE room_members(
@@ -83,12 +93,14 @@ CREATE TABLE room_members(
     PRIMARY KEY(room_id,user_id),
 
     UNIQUE KEY unique_user_room (user_id),
-
-    FOREIGN KEY (room_id)
+    
+    CONSTRAINT fk_room_members_room
+        FOREIGN KEY (room_id)
         REFERENCES rooms(id)
         ON DELETE CASCADE,
 
-    FOREIGN KEY (user_id)
+    CONSTRAINT fk_room_members_user
+        FOREIGN KEY (user_id)
         REFERENCES users(id)
         ON DELETE CASCADE
-)
+)ENGINE=InnoDB;

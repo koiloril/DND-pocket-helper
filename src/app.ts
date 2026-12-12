@@ -1,6 +1,7 @@
 import express from "express";
 
 import authRoutes from "./modules/auth/auth.routes";
+import roomsRoutes from "./modules/rooms/rooms.routes";
 import userRoutes from "./modules/users/users.routes";
 import healthRoutes from "./routes/health.routes";
 import infoRoutes from "./routes/info.routes";
@@ -17,6 +18,7 @@ export function createApp() {
     app.use(healthRoutes);
     app.use("/api",infoRoutes);
     app.use("/api/users",userRoutes);
+    app.use("/api/rooms",roomsRoutes);
 
     app.use("/api/auth/",authRoutes);
 

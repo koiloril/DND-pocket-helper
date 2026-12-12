@@ -34,6 +34,11 @@ interface RoomMembersCount extends RowDataPacket{
     membersCount:number;
 }
 
+interface LeaveRoomData{
+    roomId:number,
+    userId:number
+}
+
 
 
 export async function createRoom(
@@ -182,6 +187,19 @@ export async function removeRoomMembers(
     )
 }
 
+export async function removeRoomMember(
+    connection:PoolConnection,
+    data:LeaveRoomData,
+):Promise<void>{
+    await connection.execute(
+        `DELETE 
+            FROM room_members
+        WHERE room_id = ?
+            AND user_id = ?`,
+        [data.roomId,data.userId]
+    )
+}
+
 export async function deleteRoom(
     connection:PoolConnection,
     roomId:number
@@ -214,3 +232,19 @@ export async function getRoomsByCreator(
 }
 
 
+export async function getActiveRooms(): Promise<Room[]> {
+    const [rows] = await pool.execute<Room[]>(
+        `SELECT
+            id,
+            name,
+            max_members,
+            created_by,
+            status,
+            created_at
+        FROM rooms
+        WHERE status = 'OPEN'
+        ORDER BY created_at DESC, id DESC`
+    );
+
+    return rows;
+}

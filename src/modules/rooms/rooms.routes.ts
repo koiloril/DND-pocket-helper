@@ -1,0 +1,32 @@
+import { Router } from "express";
+
+import {
+    closeRoomController,
+    createRoomController,
+    deleteRoomController,
+    getActiveRoomsController,
+    getMyRoomsController,
+    joinRoomController,
+    leaveRoomController,
+    reopenRoomController
+} from "./rooms.controller";
+
+import { authMiddleware } from "../../middleware/auth.middleware";
+
+
+const router = Router();
+
+router.post("/",authMiddleware,createRoomController);
+router.post("/:roomId/close",authMiddleware,closeRoomController);
+router.post("/:roomId/reopen",authMiddleware,reopenRoomController);
+router.delete("/:roomId",authMiddleware,deleteRoomController);
+
+router.delete("/:roomId/leave",authMiddleware,leaveRoomController)
+
+router.post("/:roomId/join",authMiddleware,joinRoomController);
+
+router.get("/",authMiddleware,getActiveRoomsController);
+
+router.get("/myRooms",authMiddleware,getMyRoomsController);
+
+export default router;

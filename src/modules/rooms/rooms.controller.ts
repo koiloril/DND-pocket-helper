@@ -2,7 +2,7 @@ import type { Response } from "express";
 import type { AuthRequest } from "../../middleware/auth.middleware";
 
 import * as roomsServices from "./rooms.services";
-import { createRoomSchema, roomIdBodySchema } from "./rooms.validation";
+import { createRoomSchema, roomIdParamSchema } from "./rooms.validation";
 
 export async function createRoomController(
     req: AuthRequest,
@@ -50,12 +50,11 @@ export async function createRoomController(
     }
 }
 
-
 export async function joinRoomController(
     req:AuthRequest,
     res:Response
 ){
-    const validation = roomIdBodySchema.safeParse(req.body);
+    const validation = roomIdParamSchema.safeParse(req.params);
 
     if (!validation.success) {
         return res.status(400).json({
@@ -115,11 +114,67 @@ export async function joinRoomController(
     }
 }
 
+export async function leaveRoomController(
+    req:AuthRequest,
+    res:Response
+) {
+    const validation = roomIdParamSchema.safeParse(req.params);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validation.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const userId = Number(req.userId);
+
+    try{
+        await roomsServices.leaveRoomService(
+            {
+                roomId:validation.data.roomId,
+                userId
+            }
+        )
+
+        return res.status(200).json({
+            message: "Left room successfully"
+        })
+    }catch(error){
+        if(error instanceof Error){
+            if(error.message === "ROOM_NOT_FOUND"){
+                return res.status(404).json({
+                    message:"Room not found"
+                })
+            }
+
+            if(error.message === "ROOM_CLOSED"){
+                return res.status(409).json({
+                    message:"Room is closed"
+                })
+            }
+
+            if(error.message === "USER_NOT_IN_ROOM"){
+                return res.status(409).json({
+                    message:"User not in room"
+                })
+            }
+        }
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
 export async function closeRoomController(
     req:AuthRequest,
     res:Response
 ){
-    const validation = roomIdBodySchema.safeParse(req.body);
+    const validation = roomIdParamSchema.safeParse(req.params);
 
     if (!validation.success) {
         return res.status(400).json({
@@ -143,7 +198,65 @@ export async function closeRoomController(
         )
 
         return res.status(200).json({
-            message:"Successful entry into the room"
+            message:"Room closed successfully"
+        })
+    }catch(error){
+        if(error instanceof Error){
+            if(error.message === "ROOM_NOT_FOUND"){
+                return res.status(404).json({
+                    message:"Room not found"
+                })
+            }
+
+            if(error.message === "ROOM_CLOSED"){
+                return res.status(409).json({
+                    message:"Room is already closed"
+                })
+            }
+
+            if(error.message === "NOT_ROOM_HOST"){
+                return res.status(403).json({
+                    message:"Only the room host can close the room"
+                })
+            }
+
+        }
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+export async function reopenRoomController(
+    req:AuthRequest,
+    res:Response
+){
+    const validation = roomIdParamSchema.safeParse(req.params);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validation.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const userId = Number(req.userId);
+    const roomId = validation.data.roomId;
+
+    try{
+        await roomsServices.reopenRoomService(
+            {
+                roomId,
+                userId
+            }
+        )
+
+        return res.status(200).json({
+            message:"Room reopened successfully"
         })
     }catch(error){
         if(error instanceof Error){
@@ -159,20 +272,108 @@ export async function closeRoomController(
                 })
             }
 
-            if(error.message === "ROOM_CLOSED"){
-                return res.status(409).json({
-                    message:"Room closed"
+            if(error.message === "NOT_ROOM_HOST"){
+                return res.status(403).json({
+                    message:"Only the room host can reopen the room"
                 })
             }
 
-            if(error.message === "ROOM_FULL"){
+            if(error.message === "ROOM_ALREADY_OPEN"){
                 return res.status(409).json({
-                    message:"Room is full"
+                    message:"Room already open"
                 })
             }
 
         }
 
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+export async function deleteRoomController(
+    req:AuthRequest,
+    res:Response
+){
+    const validation = roomIdParamSchema.safeParse(req.params);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validation.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const userId = Number(req.userId);
+    const roomId = validation.data.roomId;
+
+    try{
+        await roomsServices.deleteRoomService(
+            {
+                roomId,
+                userId
+            }
+        )
+
+        return res.status(200).json({
+            message:"Room deleted successfully"
+        })
+    }catch(error){
+        if(error instanceof Error){
+            if(error.message === "ROOM_NOT_FOUND"){
+                return res.status(404).json({
+                    message:"Room not found"
+                })
+            }
+
+            if(error.message === "NOT_ROOM_HOST"){
+                return res.status(403).json({
+                    message:"Only the room host can delete the room"
+                })
+            }
+
+        }
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+export async function getMyRoomsController(
+    req:AuthRequest,
+    res:Response
+){
+    const userId = Number(req.userId);
+
+    try{
+        const rooms = await roomsServices.getMyRoomsService(userId);
+
+        return res.status(200).json({
+            rooms
+        })
+    }catch(error){
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+export async function getActiveRoomsController(
+    req:AuthRequest,
+    res:Response
+){
+    try{
+        const rooms = await roomsServices.getActiveRoomsService();
+
+        return res.status(200).json({
+            rooms
+        })
+    }catch(error){
         return res.status(500).json({
             message: "Internal server error"
         });
