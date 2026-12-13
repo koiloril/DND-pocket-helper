@@ -4,8 +4,15 @@ import { pool } from "../../database/pool";
 
 interface CreateRoomData{
     name:string,
+    description:string | null,
     maxMembers:number,
     createdBy:number
+}
+
+interface UpdateRoomData{
+    name?:string,
+    description?:string | null,
+    maxMembers?:number,
 }
 
 interface AddRoomMemberData{
@@ -48,10 +55,11 @@ export async function createRoom(
     const [result] = await connection.execute<ResultSetHeader>(
         `INSERT INTO rooms (
         name,
+        description,
         max_members,
         created_by)
-        VALUES (?, ?, ?);`,
-        [data.name,data.maxMembers,data.createdBy]
+        VALUES (?, ?, ?, ?);`,
+        [data.name,data.description,data.maxMembers,data.createdBy]
     )
 
     return result.insertId;
@@ -231,7 +239,6 @@ export async function getRoomsByCreator(
     return rows;
 }
 
-
 export async function getActiveRooms(): Promise<Room[]> {
     const [rows] = await pool.execute<Room[]>(
         `SELECT
@@ -247,4 +254,39 @@ export async function getActiveRooms(): Promise<Room[]> {
     );
 
     return rows;
+}
+
+export async function updateRoom(
+    connection:PoolConnection,
+    roomId:number,
+    data:UpdateRoomData
+):Promise<void>{
+    const updates: string[] = [];
+    const values: (string | number | null)[] = [];
+
+    if(data.name !== undefined){
+        updates.push("name = ?");
+        values.push(data.name)
+    }
+
+    if(data.description !== undefined){
+        updates.push("description = ?");
+        values.push(data.description)
+    }
+
+    if(data.maxMembers !== undefined){
+        updates.push("max_members = ?");
+        values.push(data.maxMembers)
+    }
+
+    if(updates.length === 0){
+        return;
+    }
+
+    await connection.execute(
+        `UPDATE rooms
+            SET ${updates.join(',')}
+        WHERE id = ?`,
+        [...values,roomId]
+    )
 }

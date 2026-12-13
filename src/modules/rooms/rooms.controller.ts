@@ -2,7 +2,7 @@ import type { Response } from "express";
 import type { AuthRequest } from "../../middleware/auth.middleware";
 
 import * as roomsServices from "./rooms.services";
-import { createRoomSchema, roomIdParamSchema } from "./rooms.validation";
+import { createRoomSchema, roomIdParamSchema, updateRoomSchema } from "./rooms.validation";
 
 export async function createRoomController(
     req: AuthRequest,
@@ -25,6 +25,7 @@ export async function createRoomController(
     try {
         const roomId = await roomsServices.createRoomService({
             name: validation.data.name,
+            description:validation.data.description,
             maxMembers: validation.data.maxMembers,
             createdBy: userId
         });
@@ -377,5 +378,83 @@ export async function getActiveRoomsController(
         return res.status(500).json({
             message: "Internal server error"
         });
+    }
+}
+
+export async function updateRoomController(
+    req:AuthRequest,
+    res:Response
+) {
+     const validationParams = roomIdParamSchema.safeParse(req.params);
+
+    if (!validationParams.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validationParams.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const validationBody = updateRoomSchema.safeParse(req.body);
+
+    if (!validationBody.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validationBody.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const userId = Number(req.userId);
+
+    try{
+        await roomsServices.updateRoomService(
+            {
+                roomId:validationParams.data.roomId,
+                userId:userId,
+                name:validationBody.data.name,
+                description:validationBody.data.description,
+                maxMembers:validationBody.data.maxMembers
+            }
+        )
+
+        return res.status(200).json({
+            message:"Update room data successfully"
+        })
+
+    }catch(error){
+        if(error instanceof Error){
+            if(error.message === "ROOM_NOT_FOUND"){
+                return res.status(404).json({
+                    message:"Room not found"
+                })
+            }
+
+            if(error.message === "ROOM_CLOSED"){
+                return res.status(409).json({
+                    message:"Room is closed"
+                })
+            }
+
+            if(error.message === "NOT_ROOM_HOST"){
+                return res.status(403).json({
+                    message:"Only the room host can changed the room data"
+                })
+            }
+
+            if(error.message === "ROOM_CAPACITY_TOO_SMALL"){
+                return res.status(409).json({
+                    message:"New capacity cannot be less than the current number of members"
+                })
+            }
+        }
+
+        return res.status(500).json({
+            message:"Internal server error"
+        })
     }
 }

@@ -62,16 +62,18 @@ CREATE TABLE rooms(
 
     name VARCHAR(100) NOT NULL,
 
+    description TEXT NULL,
+
     max_members INT UNSIGNED NOT NULL,
 
     created_by INT UNSIGNED NOT NULL,
 
-    status ENUM("OPEN","CLOSED") NOT NULL DEFAULT "OPEN",
+    status ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
 
     created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     CONSTRAINT chk_rooms_max_members
-        CHECK (max_members > 0),
+        CHECK (max_members BETWEEN 1 AND 15),
     
     CONSTRAINT fk_rooms_creator
         FOREIGN KEY (created_by)
@@ -86,7 +88,7 @@ CREATE TABLE room_members(
 
     user_id INT UNSIGNED NOT NULL,
 
-    role ENUM("HOST","PLAYER") NOT NULL DEFAULT "PLAYER",
+    role ENUM('HOST','PLAYER') NOT NULL DEFAULT 'PLAYER',
 
     joined_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 

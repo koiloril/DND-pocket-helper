@@ -11,12 +11,9 @@ import { createSessionCredentials } from "./auth.sessions";
 import { handleDuplicateEntry } from "./auth.errors";
 
 import { pool } from "../../database/pool";
-import type {
-    LoginInput,
-    RegisterInput
-} from "./auth.validation";
+import type { LoginInput, RegisterInput } from "./auth.validation";
 
-
+import { disconnectSessionSockets, disconnectUserSockets } from "../../socket/socket.mamager";
 
 interface UserData {
     id:number;
@@ -301,6 +298,7 @@ export async function logoutService(
 
     const connection = await pool.getConnection();
 
+    let sessionid : string | null = null;
     try{
         await connection.beginTransaction();
 
@@ -328,12 +326,17 @@ export async function logoutService(
             session.id
         );
 
+        sessionid = session.id;
+
         await connection.commit();
     }catch(error){
         await connection.rollback();
         throw error
     }finally{
         connection.release();
+    }
+    if(sessionid !== null){
+        disconnectSessionSockets(sessionid);
     }
 }
 
@@ -352,10 +355,13 @@ export async function logoutAllUserSessionsService(
         );
 
         await connection.commit();
+
     }catch(error){
         await connection.rollback();
         throw error;
     }finally{
         connection.release();
     }
+
+    disconnectUserSockets(userId);
 }

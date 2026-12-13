@@ -7,13 +7,22 @@ import * as roomsRepository from "./rooms.repository";
 
 interface CreateRoomServiceData{
     name:string,
+    description?:string | null,
     maxMembers:number,
     createdBy:number
 }
 
+interface UpdateRoomServiceData{
+    roomId:number,
+    userId:number,
+    name?:string,
+    description?:string | null,
+    maxMembers?:number,
+}
+
 interface RoomUserActionData{
     roomId:number,
-    userId:number;
+    userId:number
 }
 
 
@@ -25,12 +34,12 @@ export async function createRoomService(
     try{
         await connection.beginTransaction();
 
-        const ExistingMembership = await  roomsRepository.getRoomMemberByUserId(
+        const existingMembership = await  roomsRepository.getRoomMemberByUserId(
             connection,
             data.createdBy
         );
 
-        if(ExistingMembership){
+        if(existingMembership){
             throw new Error("USER_ALREADY_IN_ROOM")
         }
 
@@ -38,6 +47,7 @@ export async function createRoomService(
             connection,
             {
                 name:data.name,
+                description:data.description ?? null,
                 maxMembers:data.maxMembers,
                 createdBy:data.createdBy
             }
@@ -62,7 +72,6 @@ export async function createRoomService(
         connection.release();
     }
 }
-
 
 export async function joinRoomService(
     data:RoomUserActionData
@@ -239,7 +248,6 @@ export async function closeRoomService(
     }
 }
 
-
 export async function deleteRoomService(
     data:RoomUserActionData
 ):Promise<void>{
@@ -280,7 +288,6 @@ export async function getMyRoomsService(
 ):Promise<Room[]>{
     return await roomsRepository.getRoomsByCreator(userId);
 }
-
 
 export async function reopenRoomService(
     data:RoomUserActionData
@@ -343,4 +350,73 @@ export async function reopenRoomService(
 
 export async function getActiveRoomsService():Promise<Room[]>{
     return roomsRepository.getActiveRooms();
+}
+
+export async function updateRoomService(
+    data: UpdateRoomServiceData
+): Promise<void>{
+    const connection = await pool.getConnection();
+
+    try{
+        await connection.beginTransaction();
+
+        const room = await roomsRepository.getRoomByIdForUpdate(
+            connection,
+            data.roomId
+        );
+
+        if(!room){
+            throw new Error("ROOM_NOT_FOUND");
+        }
+
+        if(room.status !== "OPEN"){
+            throw new Error("ROOM_CLOSED")
+        }
+
+        if(room.created_by !== data.userId){
+            throw new Error("NOT_ROOM_HOST")
+        }
+
+        const existingMembership = await  roomsRepository.getRoomMemberByUserId(
+            connection,
+            data.userId
+        );
+
+        if(
+            !existingMembership ||
+            existingMembership.room_id !== data.roomId ||
+            existingMembership.role !== "HOST"
+        ){
+            throw new Error("NOT_ROOM_HOST")
+        }
+
+        const roomMembers = await roomsRepository.countRoomMembers(
+            connection,
+            data.roomId
+        );
+
+        if(
+            data.maxMembers !== undefined &&
+            data.maxMembers < roomMembers
+        ){
+            throw new Error("ROOM_CAPACITY_TOO_SMALL")
+        }
+
+        await roomsRepository.updateRoom(
+            connection,
+            data.roomId,
+            {
+                name:data.name,
+                description:data.description,
+                maxMembers:data.maxMembers
+            }
+        )
+
+        await connection.commit();
+    }catch(error){
+        await connection.rollback();
+        throw error;
+    }finally{
+        connection.release();
+    }
 }
