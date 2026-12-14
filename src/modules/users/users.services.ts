@@ -16,3 +16,14 @@ export async function getUserByIdService(id:number){
     return user;
 }
 
+export async function getPublicUserByIdService(id:number){
+    const user = await usersRepository.getPublicUserById(id);
+
+    if(!user){
+        throw new Error("USER_NOT_FOUND");
+    }
+
+    return user;
+}
+
+

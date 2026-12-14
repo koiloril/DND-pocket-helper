@@ -14,6 +14,6 @@ router.get("/",authMiddleware,getAllUsersController);
 
 router.get("/me",authMiddleware,getMyProfileController);
 
-router.get("/:id",getUserByIdController);
+router.get("/:id",authMiddleware,getUserByIdController);
 
 export default router;

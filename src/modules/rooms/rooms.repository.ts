@@ -24,6 +24,7 @@ interface AddRoomMemberData{
 export interface Room extends RowDataPacket{
     id:number,
     name:string,
+    description:string | null,
     max_members:number,
     created_by:number,
     status: "OPEN" | "CLOSED",
@@ -87,6 +88,7 @@ export async function getRoomById(
         `SELECT 
             id,
             name,
+            description,
             max_members,
             created_by,
             status,
@@ -107,6 +109,7 @@ export async function getRoomByIdForUpdate(
         `SELECT 
             id,
             name,
+            description,
             max_members,
             created_by,
             status,
@@ -226,6 +229,7 @@ export async function getRoomsByCreator(
         `SELECT
             id,
             name,
+            description,
             max_members,
             created_by,
             status,
@@ -244,6 +248,7 @@ export async function getActiveRooms(): Promise<Room[]> {
         `SELECT
             id,
             name,
+            description,
             max_members,
             created_by,
             status,

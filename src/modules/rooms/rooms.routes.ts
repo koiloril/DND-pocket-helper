@@ -20,11 +20,11 @@ const router = Router();
 router.post("/",authMiddleware,createRoomController);
 router.post("/:roomId/close",authMiddleware,closeRoomController);
 router.post("/:roomId/reopen",authMiddleware,reopenRoomController);
-router.post("/:roomId",authMiddleware,deleteRoomController);
+router.delete("/:roomId",authMiddleware,deleteRoomController);
 
 router.patch("/:roomId",authMiddleware,updateRoomController)
 
-router.delete("/:roomId/leave",authMiddleware,leaveRoomController)
+router.post("/:roomId/leave",authMiddleware,leaveRoomController)
 router.post("/:roomId/join",authMiddleware,joinRoomController);
 
 router.get("/",authMiddleware,getActiveRoomsController);

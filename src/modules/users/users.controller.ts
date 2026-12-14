@@ -38,7 +38,7 @@ export async function getUserByIdController(
             })
         }
 
-        const user = await userServices.getUserByIdService(id);
+        const user = await userServices.getPublicUserByIdService(id);
 
         return res.status(200).json({
             user

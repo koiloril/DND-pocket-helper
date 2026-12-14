@@ -13,7 +13,7 @@ import { handleDuplicateEntry } from "./auth.errors";
 import { pool } from "../../database/pool";
 import type { LoginInput, RegisterInput } from "./auth.validation";
 
-import { disconnectSessionSockets, disconnectUserSockets } from "../../socket/socket.mamager";
+import { disconnectSessionSockets, disconnectUserSockets } from "../../socket/socket.manager";
 
 interface UserData {
     id:number;
@@ -212,6 +212,12 @@ export async function refreshTokenService(
         await connection.commit();
         transactionFinished = true;
 
+        try {
+            disconnectSessionSockets(session.id);
+        } catch (error) {
+            console.error("Failed to disconnect revoked session:", error);
+        }
+
         throw new Error("USED_TOKEN")
     }
 
@@ -272,6 +278,7 @@ export async function refreshTokenService(
     await connection.commit();
     transactionFinished = true;
 
+    
     return{
     user:{
         id:session.user_id,

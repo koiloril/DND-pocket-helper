@@ -4,6 +4,8 @@ import { handleRoomDuplicateEntry } from "./rooms.error";
 import type { Room } from "./rooms.repository";
 import * as roomsRepository from "./rooms.repository";
 
+import { removeAllRoomSockets, removeUserFromRoomSockets } from "../../socket/socket.manager";
+
 
 interface CreateRoomServiceData{
     name:string,
@@ -66,7 +68,11 @@ export async function createRoomService(
 
         return roomId
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         handleRoomDuplicateEntry(error);
     }finally{
         connection.release();
@@ -123,7 +129,11 @@ export async function joinRoomService(
 
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         handleRoomDuplicateEntry(error);
     }finally{
         connection.release();
@@ -171,6 +181,11 @@ export async function leaveRoomService(
                     userId:existingMembership.user_id
                 }
             )
+
+            removeUserFromRoomSockets(
+                data.userId,
+                data.roomId
+            )
         }
         else if(existingMembership.role === "HOST"){
             await roomsRepository.updateRoomStatus(
@@ -183,11 +198,19 @@ export async function leaveRoomService(
                 connection,
                 data.roomId
             );
+
+            removeAllRoomSockets(
+                data.roomId
+            )
         }
 
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         throw error;
     }finally{
         connection.release();
@@ -239,9 +262,17 @@ export async function closeRoomService(
             data.roomId
         );
 
+        removeAllRoomSockets(
+            data.roomId
+        )
+
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         throw error;
     }finally{
         connection.release();
@@ -274,9 +305,17 @@ export async function deleteRoomService(
             data.roomId
         );
 
+        removeAllRoomSockets(
+            data.roomId
+        )
+
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         throw error
     }finally{
         connection.release();
@@ -341,7 +380,11 @@ export async function reopenRoomService(
 
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         handleRoomDuplicateEntry(error);
     }finally{
         connection.release();
@@ -414,9 +457,74 @@ export async function updateRoomService(
 
         await connection.commit();
     }catch(error){
-        await connection.rollback();
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
         throw error;
     }finally{
+        connection.release();
+    }
+}
+
+export async function validateRoomSocketJoinService(
+    roomId: number,
+    userId: number,
+    joinSocket: () => Promise<void>,
+    leaveSocket: () => Promise<void>
+): Promise<void> {
+    const connection = await pool.getConnection();
+    let joinAttempted = false;
+
+    try {
+        await connection.beginTransaction();
+
+        const room = await roomsRepository.getRoomByIdForUpdate(
+            connection,
+            roomId
+        );
+
+        if (!room) {
+            throw new Error("ROOM_NOT_FOUND");
+        }
+
+        if (room.status !== "OPEN") {
+            throw new Error("ROOM_CLOSED");
+        }
+
+        const membership =
+            await roomsRepository.getRoomMemberByUserId(
+                connection,
+                userId
+            );
+
+        if (!membership || membership.room_id !== roomId) {
+            throw new Error("USER_NOT_IN_ROOM");
+        }
+
+        joinAttempted = true;
+
+        await joinSocket();
+
+        await connection.commit();
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
+
+        if (joinAttempted) {
+            try {
+                await leaveSocket();
+            } catch (cleanupError) {
+                console.error("Socket cleanup failed:", cleanupError);
+            }
+        }
+
+        throw error;
+    } finally {
         connection.release();
     }
 }

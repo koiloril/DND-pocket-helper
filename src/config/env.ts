@@ -23,7 +23,8 @@ function getNumberEnv(name:string,defaultValue:number) : number{
 
     const parsed = Number(value);
 
-    if(!Number.isFinite(parsed)){
+    if(!Number.isSafeInteger(parsed) ||
+        parsed <= 0){
         throw new Error(
             `Environment variable ${name} must be a number`
         );

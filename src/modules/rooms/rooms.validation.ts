@@ -57,4 +57,5 @@ export const roomIdParamSchema = z.object({
         .number()
         .int()
         .positive()
+        .max(4_294_967_295,"Room ID is too large")
 });

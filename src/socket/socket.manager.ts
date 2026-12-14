@@ -15,3 +15,20 @@ export function disconnectSessionSockets(
         .in(`session:${sessionId}`)
         .disconnectSockets(true)
 }
+
+export function removeUserFromRoomSockets(
+    userId:number,
+    roomId:number
+):void{
+    getIO()
+        .in(`user:${userId}`)
+        .socketsLeave(`room:${roomId}`)
+}
+
+export function removeAllRoomSockets(
+    roomId:number
+):void{
+    getIO()
+        .in(`room:${roomId}`)
+        .socketsLeave(`room:${roomId}`)
+}

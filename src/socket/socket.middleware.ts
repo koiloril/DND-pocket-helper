@@ -1,13 +1,12 @@
 import jwt from "jsonwebtoken";
-import type { Server as SocketIOServer } from "socket.io";
-import type { SocketData } from "./socket.type";
+import type { AppSocketServer } from "./socket.type";
 
 import { env } from "../config/env";
 
 import { getActiveSessionById } from "../modules/sessions/sessions.repository";
 
 export function registerSocketMiddleware(
-    io:SocketIOServer<any , any, any, SocketData>
+    io:AppSocketServer
 ):void{
     io.use(async (socket,next) => {
         const token = socket.handshake.auth?.token;

@@ -8,6 +8,11 @@ interface User extends RowDataPacket{
     email:string;
 }
 
+interface PublicUser extends RowDataPacket{
+    id:number;
+    username:string;
+}
+
 interface UserWithPassword extends User{
     password_hash:string;
 }
@@ -18,12 +23,23 @@ interface CreateUserData{
     passwordHash:string;
 }
 
-export async function getAllUsers(): Promise<User[]>{
-    const [rows] = await pool.query<User[]>(
-        `SELECT id, username, email FROM users ORDER BY id`
+export async function getAllUsers(): Promise<PublicUser[]>{
+    const [rows] = await pool.query<PublicUser[]>(
+        `SELECT id, username FROM users ORDER BY id`
     );
 
     return rows;
+}
+
+export async function getPublicUserById(id:number): Promise<PublicUser | null> {
+    const [rows] = await pool.execute<PublicUser[]>(
+        `SELECT id, username
+        FROM users
+        WHERE id = ?`,
+        [id]
+    );
+
+    return rows[0] ?? null;
 }
 
 export async function getUserById(id:number): Promise<User | null> {

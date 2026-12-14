@@ -13,7 +13,7 @@ CREATE TABLE users(
 
     password_hash VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     UNIQUE KEY username_unique (username),
     UNIQUE KEY email_unique (email)
@@ -58,7 +58,7 @@ CREATE TABLE refresh_tokens(
 )ENGINE=InnoDB;
 
 CREATE TABLE rooms(
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
     name VARCHAR(100) NOT NULL,
 
@@ -70,7 +70,7 @@ CREATE TABLE rooms(
 
     status ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
 
-    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     CONSTRAINT chk_rooms_max_members
         CHECK (max_members BETWEEN 1 AND 15),
@@ -80,17 +80,18 @@ CREATE TABLE rooms(
         REFERENCES users(id)
         ON DELETE CASCADE,
 
-    INDEX idx_rooms_created_by (created_by)
+    INDEX idx_rooms_creator_created (created_by, created_at),
+    INDEX idx_rooms_status_created (status, created_at)
 )ENGINE=InnoDB;
 
 CREATE TABLE room_members(
-    room_id BIGINT UNSIGNED NOT NULL,
+    room_id INT UNSIGNED NOT NULL,
 
     user_id INT UNSIGNED NOT NULL,
 
     role ENUM('HOST','PLAYER') NOT NULL DEFAULT 'PLAYER',
 
-    joined_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    joined_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     PRIMARY KEY(room_id,user_id),
 
