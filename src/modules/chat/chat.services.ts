@@ -149,8 +149,7 @@ export async function getChatHistoryService(
             ? page[page.length - 1].id
             : null;
 
-        // SQL returns newest-first for pagination; API returns oldest-first
-        // inside the selected page, which is convenient for chat screens.
+
         return {
             messages: page.reverse().map(mapChatMessage),
             nextBeforeId

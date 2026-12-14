@@ -31,7 +31,6 @@ export function registerSocketHandlers(
             });
 
         socket.on("room:join", async (data) => {
-            // Ждём завершения подключения к служебным комнатам
             const ready = await authRoomsReady;
 
             if (!ready || !socket.connected) {
@@ -56,7 +55,6 @@ export function registerSocketHandlers(
                     roomId,
                     socket.data.userId,
 
-                    // Подключение к игровой комнате
                     async () => {
                         if (!socket.connected) {
                             throw new Error("SOCKET_DISCONNECTED");
