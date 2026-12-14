@@ -325,7 +325,7 @@ export async function deleteRoomService(
 export async function getMyRoomsService(
     userId:number
 ):Promise<Room[]>{
-    return await roomsRepository.getRoomsByCreator(userId);
+    return roomsRepository.getRoomsByCreator(userId);
 }
 
 export async function reopenRoomService(

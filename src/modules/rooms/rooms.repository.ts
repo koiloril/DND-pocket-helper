@@ -18,7 +18,7 @@ interface UpdateRoomData{
 interface AddRoomMemberData{
     roomId:number,
     userId:number,
-    role:string
+    role:"HOST" | "PLAYER"
 }
 
 export interface Room extends RowDataPacket{

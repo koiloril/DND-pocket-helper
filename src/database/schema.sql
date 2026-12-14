@@ -107,3 +107,28 @@ CREATE TABLE room_members(
         REFERENCES users(id)
         ON DELETE CASCADE
 )ENGINE=InnoDB;
+
+CREATE TABLE chat_messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED NOT NULL,
+
+    message_text VARCHAR(2000) NOT NULL,
+
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    CONSTRAINT fk_chat_messages_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_chat_messages_sender
+        FOREIGN KEY (sender_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    INDEX idx_chat_messages_room_id_id (room_id, id),
+    INDEX idx_chat_messages_sender_id (sender_id)
+) ENGINE=InnoDB;
+

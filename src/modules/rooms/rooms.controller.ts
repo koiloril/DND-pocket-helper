@@ -36,6 +36,7 @@ export async function createRoomController(
         });
 
     } catch (error) {
+        console.error("Failed to create room:", error);
         if (
             error instanceof Error &&
             error.message === "USER_ALREADY_IN_ROOM"
@@ -82,6 +83,7 @@ export async function joinRoomController(
             message:"Successful entry into the room"
         })
     }catch(error){
+        console.error("Failed to join room:", error);
         if(error instanceof Error){
             if(error.message === "USER_ALREADY_IN_ROOM"){
                 return res.status(409).json({
@@ -145,6 +147,7 @@ export async function leaveRoomController(
             message: "Left room successfully"
         })
     }catch(error){
+        console.error("Failed to leave room:", error);
         if(error instanceof Error){
             if(error.message === "ROOM_NOT_FOUND"){
                 return res.status(404).json({
@@ -202,6 +205,7 @@ export async function closeRoomController(
             message:"Room closed successfully"
         })
     }catch(error){
+        console.error("Failed to close room:", error);
         if(error instanceof Error){
             if(error.message === "ROOM_NOT_FOUND"){
                 return res.status(404).json({
@@ -260,6 +264,7 @@ export async function reopenRoomController(
             message:"Room reopened successfully"
         })
     }catch(error){
+        console.error("Failed to reopen room:", error);
         if(error instanceof Error){
             if(error.message === "USER_ALREADY_IN_ROOM"){
                 return res.status(409).json({
@@ -324,6 +329,7 @@ export async function deleteRoomController(
             message:"Room deleted successfully"
         })
     }catch(error){
+        console.error("Failed to delete room:", error);
         if(error instanceof Error){
             if(error.message === "ROOM_NOT_FOUND"){
                 return res.status(404).json({
@@ -358,6 +364,7 @@ export async function getMyRoomsController(
             rooms
         })
     }catch(error){
+        console.error("Failed to get my rooms:", error);
         return res.status(500).json({
             message: "Internal server error"
         });
@@ -375,6 +382,7 @@ export async function getActiveRoomsController(
             rooms
         })
     }catch(error){
+        console.error("Failed to get rooms:", error);
         return res.status(500).json({
             message: "Internal server error"
         });
@@ -427,6 +435,7 @@ export async function updateRoomController(
         })
 
     }catch(error){
+        console.error("Failed to update room:", error);
         if(error instanceof Error){
             if(error.message === "ROOM_NOT_FOUND"){
                 return res.status(404).json({
