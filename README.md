@@ -35,10 +35,29 @@ node server.ts
 
 ```text
 DND-pocket-helper/
-├── src/          # Исходный код
-├── package.json  # Зависимости
-├── tsconfig.json # Файл настройки TS
-└── README.md     # Документация
+├── src/                    # Исходный код
+|   ├── config/             
+|   |   └── env.ts          # Проверка переменных окружения
+|   ├── database/
+|   |   ├── connection.ts   # Проверка подключения БД
+|   |   ├── pool.ts         # Создание пула
+|   |   └── schema.sql      # Схема БД
+|   ├── middleware/         # Проверка токена
+|   ├── modules/
+|   |   ├── auth/           # Аунтификация 
+|   |   ├── chat/           # Чат
+|   |   ├── rooms/          # Комнаты
+|   |   ├── refresh/        # Рефреш токен
+|   |   ├── sessions/       # Сессии
+|   |   └── user/           # Пользователи
+|   ├── routes/             # Первичные пути API
+|   ├── socket/             # Модуль Socket.io
+|   ├── app.ts              # Настройка сервера
+|   └── server.ts           # Файл запуска сервера
+├── .env.example            # Переменные окружения
+├── package.json            # Зависимости
+├── tsconfig.json           # Файл настройки TS
+└── README.md               # Документация
 ```
 
 ## Лицензия
