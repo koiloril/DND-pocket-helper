@@ -31,7 +31,13 @@ export interface Room extends RowDataPacket{
     created_at:Date
 }
 
-interface RoomMember extends RowDataPacket{
+export interface RoomMember extends RowDataPacket{
+    id:number;
+    username:string;
+    role:"PLAYER" | "HOST";
+}
+
+interface RoomMemberships extends RowDataPacket{
     room_id:number,
     user_id:number,
     role:"HOST" | "PLAYER",
@@ -123,11 +129,11 @@ export async function getRoomByIdForUpdate(
     return rows[0] ?? null;
 }
 
-export async function getRoomMembers(
+export async function getRoomMemberships(
     connection:PoolConnection,
     roomId:number
-):Promise<RoomMember[]>{
-    const [rows] = await connection.execute<RoomMember[]>(
+):Promise<RoomMemberships[]>{
+    const [rows] = await connection.execute<RoomMemberships[]>(
         `SELECT 
             room_id,
             user_id,
@@ -294,4 +300,20 @@ export async function updateRoom(
         WHERE id = ?`,
         [...values,roomId]
     )
+}
+
+export async function getRoomMembers(
+    connection:PoolConnection,
+    roomId:number
+):Promise<RoomMember[]>{
+    const [rows] = await connection.execute<RoomMember[]>(
+        `SELECT usr.id, usr.username, rm.role
+        FROM users usr
+        INNER JOIN room_members rm ON usr.id = rm.user_id
+        WHERE rm.room_id = ?
+        ORDER BY usr.username`,
+        [roomId]
+    )
+
+    return rows
 }

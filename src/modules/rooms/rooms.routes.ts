@@ -6,6 +6,7 @@ import {
     deleteRoomController,
     getActiveRoomsController,
     getMyRoomsController,
+    getRoomMembersController,
     joinRoomController,
     leaveRoomController,
     reopenRoomController,
@@ -29,5 +30,7 @@ router.post("/:roomId/join",authMiddleware,joinRoomController);
 
 router.get("/",authMiddleware,getActiveRoomsController);
 router.get("/myRooms",authMiddleware,getMyRoomsController);
+
+router.get("/roomMembers",authMiddleware,getRoomMembersController)
 
 export default router;

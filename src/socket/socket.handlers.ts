@@ -13,7 +13,6 @@ export function registerSocketHandlers(
         const userId = socket.data.userId;
         const sessionId = socket.data.sessionId;
 
-        // Подключение к служебным Socket.IO-комнатам
         const authRoomsReady = Promise.all([
             socket.join(`user:${userId}`),
             socket.join(`session:${sessionId}`)

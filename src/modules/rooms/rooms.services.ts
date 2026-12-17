@@ -1,7 +1,7 @@
 import { pool } from "../../database/pool";
 import { handleRoomDuplicateEntry } from "./rooms.error";
 
-import type { Room } from "./rooms.repository";
+import type { Room, RoomMember } from "./rooms.repository";
 import * as roomsRepository from "./rooms.repository";
 
 import { removeAllRoomSockets, removeUserFromRoomSockets } from "../../socket/socket.manager";
@@ -22,7 +22,7 @@ interface UpdateRoomServiceData{
     maxMembers?:number,
 }
 
-interface RoomUserActionData{
+export interface RoomUserActionData{
     roomId:number,
     userId:number
 }
@@ -525,6 +525,56 @@ export async function validateRoomSocketJoinService(
 
         throw error;
     } finally {
+        connection.release();
+    }
+}
+
+export async function getRoomMembersService(
+    data:RoomUserActionData
+):Promise<RoomMember[]>{
+    const connection = await pool.getConnection();
+    try{
+        await connection.beginTransaction();
+
+        const room = await roomsRepository.getRoomById(
+                connection,
+                data.roomId
+            );
+    
+            if(!room){
+                throw new Error("ROOM_NOT_FOUND")
+            }
+    
+            if(room.status !== "OPEN"){
+                throw new Error("ROOM_CLOSED") 
+            }
+
+            const thisRoomMembership = await roomsRepository.getRoomMemberByUserId(
+                connection,
+                data.userId
+            )
+
+            if(!thisRoomMembership ||
+                thisRoomMembership.room_id !== data.roomId
+            ){
+                throw new Error("USER_NOT_IN_ROOM")
+            }
+
+            const roomMembers = await roomsRepository.getRoomMembers(
+                connection,
+                data.roomId
+            );
+
+            await connection.commit();
+            return roomMembers;
+    }catch(error){
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
+        throw error;
+    }finally{
         connection.release();
     }
 }

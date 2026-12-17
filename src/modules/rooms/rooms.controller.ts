@@ -393,7 +393,7 @@ export async function updateRoomController(
     req:AuthRequest,
     res:Response
 ) {
-     const validationParams = roomIdParamSchema.safeParse(req.params);
+    const validationParams = roomIdParamSchema.safeParse(req.params);
 
     if (!validationParams.success) {
         return res.status(400).json({
@@ -458,6 +458,63 @@ export async function updateRoomController(
             if(error.message === "ROOM_CAPACITY_TOO_SMALL"){
                 return res.status(409).json({
                     message:"New capacity cannot be less than the current number of members"
+                })
+            }
+        }
+
+        return res.status(500).json({
+            message:"Internal server error"
+        })
+    }
+}
+
+export async function getRoomMembersController(
+    req:AuthRequest,
+    res:Response
+) {
+    const validationParams = roomIdParamSchema.safeParse(req.params);
+
+    if (!validationParams.success) {
+        return res.status(400).json({
+            message: "Invalid data",
+            errors: validationParams.error.issues.map(issue => ({
+                field: issue.path.join("."),
+                message: issue.message
+            }))
+        });
+    }
+
+    const userId = Number(req.userId);
+    const roomId = validationParams.data.roomId;
+
+    try{
+        const roomMembers = await roomsServices.getRoomMembersService(
+            {
+                userId,
+                roomId
+            }
+        )
+
+        return res.status(200).json({
+            roomMembers
+        });
+    }catch(error){
+        if(error instanceof Error){
+            if(error.message === "ROOM_NOT_FOUND"){
+                return res.status(404).json({
+                    message:"Room not found"
+                })
+            }
+
+            if(error.message === "ROOM_CLOSED"){
+                return res.status(409).json({
+                    message:"Room is closed"
+                })
+            }
+
+            if(error.message === "USER_NOT_IN_ROOM"){
+                return res.status(403).json({
+                    message:"User is not a member of this room"
                 })
             }
         }
