@@ -87,6 +87,7 @@ export async function joinRoomController(
         if(error instanceof Error){
             if(error.message === "USER_ALREADY_IN_ROOM"){
                 return res.status(409).json({
+                    code: error.message,
                     message: "User already in room"
                 });
             }

@@ -164,8 +164,8 @@ export async function countRoomMembers(
 export async function getRoomMemberByUserId(
     connection:PoolConnection,
     userId:number
-):Promise<RoomMember | null>{
-    const [rows] = await connection.execute<RoomMember[]>(
+):Promise<RoomMemberships | null>{
+    const [rows] = await connection.execute<RoomMemberships[]>(
         `SELECT 
             room_id,
             user_id,

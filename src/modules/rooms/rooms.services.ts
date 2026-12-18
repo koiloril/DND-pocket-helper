@@ -100,13 +100,19 @@ export async function joinRoomService(
             throw new Error("ROOM_CLOSED")
         }
 
-        const existingMembership = await  roomsRepository.getRoomMemberByUserId(
+        const existingMembership = await roomsRepository.getRoomMemberByUserId(
             connection,
             data.userId
         );
 
-        if(existingMembership){
-            throw new Error("USER_ALREADY_IN_ROOM")
+        if (existingMembership) {
+            if (existingMembership.room_id !== data.roomId) {
+                throw new Error("USER_ALREADY_IN_ROOM");
+            }
+
+            // Rejoining keeps the original role and does not require a free seat.
+            await connection.commit();
+            return;
         }
 
         const memberCount = await roomsRepository.countRoomMembers(
